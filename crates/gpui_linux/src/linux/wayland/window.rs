@@ -479,6 +479,22 @@ impl WaylandSurfaceState {
         }
     }
 
+    fn set_keyboard_interactivity(
+        &self,
+        interactivity: gpui::layer_shell::KeyboardInteractivity,
+    ) -> bool {
+        if let WaylandSurfaceState::LayerShell(WaylandLayerSurfaceState { layer_surface, .. }) =
+            self
+        {
+            layer_surface.set_keyboard_interactivity(
+                super::layer_shell::wayland_keyboard_interactivity(interactivity),
+            );
+            true
+        } else {
+            false
+        }
+    }
+
     /// An exclusive edge must be a single edge that the surface is anchored to,
     /// otherwise the compositor raises a fatal `invalid_exclusive_edge` protocol
     /// error. An invalid edge is logged and ignored. Returns whether it applied.
@@ -2157,6 +2173,17 @@ impl PlatformWindow for WaylandWindow {
         {
             // Commit to apply it immediately, otherwise it only takes effect
             // on the next frame.
+            state.surface.commit();
+        }
+    }
+
+    fn set_keyboard_interactivity(&self, interactivity: gpui::layer_shell::KeyboardInteractivity) {
+        let state = self.borrow();
+        if state
+            .surface_state
+            .set_keyboard_interactivity(interactivity)
+        {
+            // Commit so the change applies now, not on the next frame.
             state.surface.commit();
         }
     }
